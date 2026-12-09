@@ -173,6 +173,16 @@ XkbWriteXKBKeycodes(FILE *              file,
     return True;
 }
 
+static const char *
+GetXKBLevelPrefix(unsigned int level /* 0-indexed */)
+{
+    /*
+     * xkbcomp only parses the names Level1..Level8 (1-indexed), i.e.
+     * 0-indexed levels 0..7. Higher levels must be written numerically.
+     */
+    return level < 8U ? "Level" : "";
+}
+
 Bool
 XkbWriteXKBKeyTypes(FILE *              file,
                     XkbFileInfo *       result,
@@ -219,7 +229,8 @@ XkbWriteXKBKeyTypes(FILE *              file,
             str =
                 XkbVModMaskText(dpy, xkb, entry->mods.real_mods,
                                 entry->mods.vmods, XkbXKBFile);
-            fprintf(file, "        map[%s]= Level%d;\n", str, entry->level + 1);
+            fprintf(file, "        map[%s]= %s%d;\n",
+                    str, GetXKBLevelPrefix(entry->level), entry->level + 1);
             if ((type->preserve) && ((type->preserve[n].real_mods) ||
                                      (type->preserve[n].vmods))) {
                 fprintf(file, "        preserve[%s]= ", str);
@@ -236,7 +247,8 @@ XkbWriteXKBKeyTypes(FILE *              file,
             for (n = 0; n < type->num_levels; n++, name++) {
                 if ((*name) == None)
                     continue;
-                fprintf(file, "        level_name[Level%d]= \"%s\";\n", n + 1,
+                fprintf(file, "        level_name[%s%d]= \"%s\";\n",
+                        GetXKBLevelPrefix(n), n + 1,
                         XkbAtomText(dpy, *name, XkbXKBFile));
             }
         }
