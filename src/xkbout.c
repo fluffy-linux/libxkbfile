@@ -44,12 +44,8 @@
 #include "XKBfileInt.h"
 
 
-#define	VMOD_HIDE_VALUE	0
-#define	VMOD_SHOW_VALUE	1
-#define	VMOD_COMMENT_VALUE 2
-
 static Bool
-WriteXKBVModDecl(FILE *file, Display *dpy, XkbDescPtr xkb, int showValue)
+WriteXKBVModDecl(FILE *file, Display *dpy, XkbDescPtr xkb, Bool showImplicit)
 {
     register int i, nMods;
     Atom *vmodNames = NULL;
@@ -73,16 +69,10 @@ WriteXKBVModDecl(FILE *file, Display *dpy, XkbDescPtr xkb, int showValue)
 
         fprintf(file, "%s", XkbAtomText(dpy, vmodNames[i], XkbXKBFile));
 
-        if ((showValue != VMOD_HIDE_VALUE) &&
+        if (showImplicit &&
             (xkb->server) && (xkb->server->vmods[i] != XkbNoModifierMask)) {
-            if (showValue == VMOD_COMMENT_VALUE) {
-                fprintf(file, "/* = %s */",
-                        XkbModMaskText(xkb->server->vmods[i], XkbXKBFile));
-            }
-            else {
-                fprintf(file, "= %s",
-                        XkbModMaskText(xkb->server->vmods[i], XkbXKBFile));
-            }
+            fprintf(file, "/* = %s */",
+                XkbModMaskText(xkb->server->vmods[i], XkbXKBFile));
         }
         nMods++;
     }
@@ -216,8 +206,7 @@ XkbWriteXKBKeyTypes(FILE *              file,
     else
         fprintf(file, "xkb_types \"%s\" {\n\n",
                 XkbAtomText(dpy, xkb->names->types, XkbXKBFile));
-    WriteXKBVModDecl(file, dpy, xkb,
-                     (showImplicit ? VMOD_COMMENT_VALUE : VMOD_HIDE_VALUE));
+    WriteXKBVModDecl(file, dpy, xkb, showImplicit);
 
     type = xkb->map->types;
     for (i = 0; i < xkb->map->num_types; i++, type++) {
@@ -334,8 +323,7 @@ XkbWriteXKBCompatMap(FILE *             file,
     else
         fprintf(file, "xkb_compatibility \"%s\" {\n\n",
                 XkbAtomText(dpy, xkb->names->compat, XkbXKBFile));
-    WriteXKBVModDecl(file, dpy, xkb,
-                     (showImplicit ? VMOD_COMMENT_VALUE : VMOD_HIDE_VALUE));
+    WriteXKBVModDecl(file, dpy, xkb, showImplicit);
 
     fprintf(file, "    interpret.useModMapMods= AnyLevel;\n");
     fprintf(file, "    interpret.repeat= False;\n");
