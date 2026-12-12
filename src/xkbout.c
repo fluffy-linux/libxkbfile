@@ -44,10 +44,13 @@
 #include "XKBfileInt.h"
 
 
+static const char vmods_decl_prefix[] = "    virtual_modifiers ";
+
 static Bool
 WriteXKBVModDecl(FILE *file, Display *dpy, XkbDescPtr xkb, Bool showImplicit)
 {
     register int i, nMods;
+    unsigned char pendingValue = XkbNoModifierMask;
     Atom *vmodNames = NULL;
 
     if (xkb == NULL)
@@ -63,21 +66,34 @@ WriteXKBVModDecl(FILE *file, Display *dpy, XkbDescPtr xkb, Bool showImplicit)
             continue;
 
         if (nMods == 0)
-            fprintf(file, "    virtual_modifiers ");
+            fprintf(file, "%s", vmods_decl_prefix);
         else
             fprintf(file, ",");
+
+        if (pendingValue != XkbNoModifierMask) {
+            fprintf(file, "// = %s\n%*s",
+                    XkbModMaskText(pendingValue, XkbXKBFile),
+                    (int) sizeof(vmods_decl_prefix) - 1, "");
+            pendingValue = XkbNoModifierMask;
+        }
 
         fprintf(file, "%s", XkbAtomText(dpy, vmodNames[i], XkbXKBFile));
 
         if (showImplicit &&
             (xkb->server) && (xkb->server->vmods[i] != XkbNoModifierMask)) {
-            fprintf(file, "/* = %s */",
-                XkbModMaskText(xkb->server->vmods[i], XkbXKBFile));
+            pendingValue = xkb->server->vmods[i];
         }
         nMods++;
     }
-    if (nMods > 0)
+
+    if (!nMods)
+        return True;
+
+    if (pendingValue == XkbNoModifierMask)
         fprintf(file, ";\n\n");
+    else
+        fprintf(file, ";// = %s\n\n", XkbModMaskText(pendingValue, XkbXKBFile));
+
     return True;
 }
 
