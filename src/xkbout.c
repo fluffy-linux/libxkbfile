@@ -52,35 +52,39 @@ static Bool
 WriteXKBVModDecl(FILE *file, Display *dpy, XkbDescPtr xkb, int showValue)
 {
     register int i, nMods;
-    Atom *vmodNames;
+    Atom *vmodNames = NULL;
 
     if (xkb == NULL)
         return False;
     if (xkb->names != NULL)
         vmodNames = xkb->names->vmods;
-    else
-        vmodNames = NULL;
+
+    if (!vmodNames)
+        return True;
 
     for (i = nMods = 0; i < XkbNumVirtualMods; i++) {
-        if ((vmodNames != NULL) && (vmodNames[i] != None)) {
-            if (nMods == 0)
-                fprintf(file, "    virtual_modifiers ");
-            else
-                fprintf(file, ",");
-            fprintf(file, "%s", XkbAtomText(dpy, vmodNames[i], XkbXKBFile));
-            if ((showValue != VMOD_HIDE_VALUE) &&
-                (xkb->server) && (xkb->server->vmods[i] != XkbNoModifierMask)) {
-                if (showValue == VMOD_COMMENT_VALUE) {
-                    fprintf(file, "/* = %s */",
-                            XkbModMaskText(xkb->server->vmods[i], XkbXKBFile));
-                }
-                else {
-                    fprintf(file, "= %s",
-                            XkbModMaskText(xkb->server->vmods[i], XkbXKBFile));
-                }
+        if (vmodNames[i] == None)
+            continue;
+
+        if (nMods == 0)
+            fprintf(file, "    virtual_modifiers ");
+        else
+            fprintf(file, ",");
+
+        fprintf(file, "%s", XkbAtomText(dpy, vmodNames[i], XkbXKBFile));
+
+        if ((showValue != VMOD_HIDE_VALUE) &&
+            (xkb->server) && (xkb->server->vmods[i] != XkbNoModifierMask)) {
+            if (showValue == VMOD_COMMENT_VALUE) {
+                fprintf(file, "/* = %s */",
+                        XkbModMaskText(xkb->server->vmods[i], XkbXKBFile));
             }
-            nMods++;
+            else {
+                fprintf(file, "= %s",
+                        XkbModMaskText(xkb->server->vmods[i], XkbXKBFile));
+            }
         }
+        nMods++;
     }
     if (nMods > 0)
         fprintf(file, ";\n\n");
